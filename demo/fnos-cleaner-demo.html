@@ -445,7 +445,7 @@
 <div class="demo-bar">
   <div class="demo-bar-left">
     <span class="demo-pill">V2 专业版原型</span>
-    <span>飞牛空间清理 · Mole 仪器级视觉 + 飞牛实机真实数据（192.168.11.147）</span>
+    <span>飞牛空间清理 · Mole 仪器级视觉 + 飞牛 NAS 模拟实测数据</span>
   </div>
   <div class="demo-bar-actions">
     <button class="demo-btn active" id="btn-scene-normal" onclick="switchScene('normal')">实机数据（正常）</button>
@@ -543,7 +543,7 @@ const BASE_DATA = {
   sysBreakdown: [
     { id: 'os', name: '系统本体与运行环境', sizeGB: 18.5, color: '#2B7AFB', grad: 'linear-gradient(135deg,#3B8BFF,#1D68E8)', tag: '不可清理', path: '/usr (18 GB)、/boot (534 MB)、/etc (9 MB)', advice: '飞牛系统核心程序与硬件驱动，占系统盘近一半属正常现象。', canOpenFM: false },
     { id: 'other', name: '其他系统与应用文件', sizeGB: 7.8, color: '#60A5FA', grad: 'linear-gradient(135deg,#60A5FA,#3B82F6)', tag: '只读', path: '根分区其余系统基础数据', advice: '系统正常运转所需数据，无需手动干预。', canOpenFM: false },
-    { id: 'home', name: '个人文件（存放在系统盘）', sizeGB: 4.8, color: '#6366F1', grad: 'linear-gradient(135deg,#818CF8,#4F46E5)', tag: '建议挪走', path: '/home/h523034406 (4.2 GB)、/root (639 MB)', advice: '包含 r5c-backup (1.6 GB) 与家目录 docker 备份 (1.1 GB)，建议手动搬移至存储空间 1。', canOpenFM: true },
+    { id: 'home', name: '个人文件（存放在系统盘）', sizeGB: 4.8, color: '#6366F1', grad: 'linear-gradient(135deg,#818CF8,#4F46E5)', tag: '建议挪走', path: '/home/admin (4.2 GB)、/root (639 MB)', advice: '包含家目录备份与 docker 临时目录，建议手动搬移至存储空间 1。', canOpenFM: true },
     { id: 'res', name: '系统预留空间', sizeGB: 3.2, color: '#64748B', grad: 'linear-gradient(135deg,#94A3B8,#64748B)', tag: '不可清理', path: 'ext4 5% root 安全预留块', advice: '防止系统盘写满导致网页打不开、无法登录的救命缓冲。', canOpenFM: false },
     { id: 'tmp', name: '系统临时与日志', sizeGB: 2.9, color: '#10B981', grad: 'linear-gradient(135deg,#34D399,#059669)', tag: '部分可清', path: '/var (1.6 GB，含日志与 apt)、/tmp (1.3 GB)', advice: '旧日志与安装缓存可在「智能清理」安全释放；/tmp 含活跃服务目录不暴力清空。', canOpenFM: false },
     { id: 'opt', name: '第三方程序直装', sizeGB: 2.0, color: '#0EA5E9', grad: 'linear-gradient(135deg,#38BDF8,#0284C7)', tag: '只读', path: '/opt (ovms、openvino、RoonServer、fastflowlm)', advice: '部分 AI 运行时和音频服务直接安装在系统盘，如需释放请通过对应应用卸载。', canOpenFM: true }
@@ -620,7 +620,7 @@ function initScene(key) {
       { id: 'tmp', name: '系统临时与日志（暴涨）', sizeGB: 17.5, color: '#EF4444', grad: 'linear-gradient(135deg,#F87171,#DC2626)', tag: '立即清理', path: '/var/log/journal (14.2 GB)、/var/cache/apt (890 MB)', advice: '旧日志已把系统盘撑爆，去「智能清理」一键释放。', canOpenFM: false },
       { id: 'other', name: '第三方与其他系统文件', sizeGB: 11.6, color: '#60A5FA', grad: 'linear-gradient(135deg,#60A5FA,#3B82F6)', tag: '只读', path: '/opt (2.0 GB) 与根分区其余系统目录', advice: '常规运行数据。', canOpenFM: false },
       { id: 'ghost', name: '已删除但未释放文件', sizeGB: 6.8, color: '#F59E0B', grad: 'linear-gradient(135deg,#FBBF24,#D97706)', tag: '需重启服务', path: '/var/log/trim_transcode.log (deleted)', advice: '重启占用进程即可拿回空间。', canOpenFM: false },
-      { id: 'home', name: '个人文件（系统盘）', sizeGB: 4.8, color: '#6366F1', grad: 'linear-gradient(135deg,#818CF8,#4F46E5)', tag: '建议挪走', path: '/home/h523034406 (4.2 GB)、/root (639 MB)', advice: '建议迁移至存储空间 1。', canOpenFM: true },
+      { id: 'home', name: '个人文件（系统盘）', sizeGB: 4.8, color: '#6366F1', grad: 'linear-gradient(135deg,#818CF8,#4F46E5)', tag: '建议挪走', path: '/home/admin (4.2 GB)、/root (639 MB)', advice: '建议迁移至存储空间 1。', canOpenFM: true },
       { id: 'res', name: '系统预留空间', sizeGB: 3.2, color: '#64748B', grad: 'linear-gradient(135deg,#94A3B8,#64748B)', tag: '不可清理', path: 'ext4 5% 预留块', advice: '防死机缓冲空间。', canOpenFM: false }
     ];
   } else if (key === 'raid') {
