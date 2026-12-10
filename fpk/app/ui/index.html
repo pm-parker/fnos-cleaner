@@ -314,14 +314,19 @@
 <body>
 <div class="app-shell">
   <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-mark">
-        <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/><circle cx="12" cy="12" r="4"/></svg>
+    <div class="brand" style="justify-content:space-between;">
+      <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+        <div class="brand-mark">
+          <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/><circle cx="12" cy="12" r="4"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">飞牛空间清理</div>
+          <div class="brand-host" id="side-host">fnos · V1.0.2</div>
+        </div>
       </div>
-      <div>
-        <div class="brand-name">飞牛空间清理</div>
-        <div class="brand-host" id="side-host">fnos · V1.0</div>
-      </div>
+      <button class="side-tool-btn" style="width:28px; height:28px; padding:0; flex-shrink:0;" onclick="toggleTheme()" id="theme-btn" title="切换浅色/暗夜模式" aria-label="切换主题">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
     </div>
 
     <nav class="side-nav" id="side-nav"></nav>
@@ -335,7 +340,7 @@
       <div class="side-tools">
         <button class="side-tool-btn" onclick="openHistoryDrawer()">记录</button>
         <button class="side-tool-btn" onclick="openSettingsDrawer()">设置</button>
-        <button class="side-tool-btn" onclick="toggleTheme()" id="theme-btn">暗夜</button>
+        <button class="side-tool-btn" onclick="openAboutDrawer()">关于</button>
       </div>
     </div>
   </aside>
@@ -436,7 +441,10 @@ function setAnalyzeDisk(dk) { state.analyzeDisk = dk; render(); }
 function setAnalyzeView(v) { state.analyzeView = v; render(); }
 function toggleTheme() {
   document.body.classList.toggle('dark');
-  document.getElementById('theme-btn').textContent = document.body.classList.contains('dark') ? '浅色' : '暗夜';
+  const dark = document.body.classList.contains('dark');
+  document.getElementById('theme-btn').innerHTML = dark
+    ? '<svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>'
+    : '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 }
 
 function calcSelectedSysByDisk() {
@@ -1015,6 +1023,29 @@ async function openHistoryDrawer() {
   } catch (e) {
     document.getElementById('drawer-body').innerHTML = `<div class="tip-box amber">加载失败：${esc(e.message)}</div>`;
   }
+}
+
+function openAboutDrawer() {
+  const ver = (state.audit && state.audit.version) || '1.0.2';
+  const repoUrl = 'https://github.com/pm-parker/fnos-cleaner';
+  openDrawer('关于', `
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+      <div class="brand-mark" style="width:44px; height:44px; border-radius:12px;">
+        <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/><circle cx="12" cy="12" r="4"/></svg>
+      </div>
+      <div>
+        <div style="font-size:16px; font-weight:800; color:var(--ink);">飞牛空间清理</div>
+        <div style="font-size:12px; color:var(--muted);">fnOS Cleaner · v${esc(ver)}</div>
+      </div>
+    </div>
+    <div class="kv"><span class="kv-k">作者</span><span class="kv-v">pm-parker</span></div>
+    <div class="kv"><span class="kv-k">开源仓库</span><span class="kv-v"><a href="${repoUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--fn-blue); text-decoration:none;">pm-parker/fnos-cleaner ↗</a></span></div>
+    <div class="kv"><span class="kv-k">运行架构</span><span class="kv-v">原生 FPK · Unix Socket 网关</span></div>
+    <div class="tip-box">面向飞牛 NAS 的安全空间清理与透明账单工具。零独立端口暴露、仅管理员可见、严格白名单安全清理。</div>
+    <div style="margin-top:16px;">
+      <a href="${repoUrl}" target="_blank" rel="noopener noreferrer" class="btn primary" style="width:100%; text-decoration:none;">访问 GitHub 项目主页</a>
+    </div>
+  `);
 }
 
 function openSettingsDrawer() {
