@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>飞牛空间清理 · fnOS Cleaner</title>
+<style>
+  :root {
+    --fn-blue: #2B7AFB;
+    --fn-blue-hover: #1A68E8;
+    --fn-blue-soft: rgba(43, 122, 251, .10);
+    --fn-blue-border: rgba(43, 122, 251, .28);
+    --fn-cyan: #0EA5E9;
+    --fn-green: #10B981;
+    --fn-green-soft: rgba(16, 185, 129, .12);
+    --fn-amber: #F59E0B;
+    --fn-amber-soft: rgba(245, 158, 11, .13);
+    --fn-red: #EF4444;
+    --fn-red-soft: rgba(239, 68, 68, .12);
+    --fn-purple: #6366F1;
+
+    --bg-desktop:
+      radial-gradient(ellipse at 15% 15%, rgba(43, 122, 251, .18) 0%, transparent 48%),
+      radial-gradient(ellipse at 85% 82%, rgba(14, 165, 233, .16) 0%, transparent 50%),
+      linear-gradient(145deg, #E8F1FF 0%, #F3F6FC 55%, #E5EEFC 100%);
+    --shell-bg: #F5F7FB;
+    --sidebar-bg: rgba(248, 250, 254, .82);
+    --surface: rgba(255, 255, 255, .94);
+    --surface-solid: #FFFFFF;
+    --surface-subtle: #F1F5F9;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --muted: #64748B;
+    --line: rgba(15, 23, 42, .085);
+    --line-soft: rgba(15, 23, 42, .05);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, .04), 0 1px 3px rgba(15, 23, 42, .02);
+    --shadow-md: 0 12px 30px rgba(15, 23, 42, .06), 0 2px 6px rgba(15, 23, 42, .03);
+    --shadow-lg: 0 28px 70px rgba(15, 23, 42, .16), 0 4px 16px rgba(43, 122, 251, .08);
+    --ambient-clean: radial-gradient(circle at 82% 8%, rgba(43, 122, 251, .11), transparent 46%);
+    --ambient-analyze: radial-gradient(circle at 82% 8%, rgba(99, 102, 241, .11), transparent 46%);
+    --ambient-docker: radial-gradient(circle at 82% 8%, rgba(14, 165, 233, .12), transparent 46%);
+    --ambient-status: radial-gradient(circle at 82% 8%, rgba(16, 185, 129, .10), transparent 46%);
+    --ring-track: #E2E8F0;
+    --terminal-bg: #0F172A;
+    --terminal-ink: #CBD5E1;
+  }
+
+  body.dark {
+    --bg-desktop:
+      radial-gradient(ellipse at 18% 12%, rgba(43, 122, 251, .22) 0%, transparent 45%),
+      radial-gradient(ellipse at 82% 85%, rgba(14, 165, 233, .16) 0%, transparent 48%),
+      linear-gradient(145deg, #060913 0%, #0B1120 60%, #090E1A 100%);
+    --shell-bg: #0D1321;
+    --sidebar-bg: rgba(15, 23, 42, .85);
+    --surface: rgba(23, 33, 54, .88);
+    --surface-solid: #162033;
+    --surface-subtle: rgba(148, 163, 184, .10);
+    --ink: #F8FAFC;
+    --ink-2: #CBD5E1;
+    --muted: #94A3B8;
+    --line: rgba(148, 163, 184, .14);
+    --line-soft: rgba(148, 163, 184, .08);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .25);
+    --shadow-md: 0 14px 34px rgba(0, 0, 0, .35);
+    --shadow-lg: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .06);
+    --ambient-clean: radial-gradient(circle at 82% 8%, rgba(43, 122, 251, .16), transparent 48%);
+    --ambient-analyze: radial-gradient(circle at 82% 8%, rgba(99, 102, 241, .16), transparent 48%);
+    --ambient-docker: radial-gradient(circle at 82% 8%, rgba(14, 165, 233, .16), transparent 48%);
+    --ambient-status: radial-gradient(circle at 82% 8%, rgba(16, 185, 129, .14), transparent 48%);
+    --ring-track: rgba(148, 163, 184, .18);
+    --terminal-bg: #060A13;
+    --terminal-ink: #94A3B8;
+  }
+
+  .ic {
+    width: 16px; height: 16px; display: inline-block; vertical-align: -3px;
+    flex-shrink: 0; stroke: currentColor; fill: none;
+    stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .ic-sm { width: 13px; height: 13px; vertical-align: -2px; }
+  .ic-lg { width: 19px; height: 19px; vertical-align: -4px; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: var(--bg-desktop);
+    display: flex; flex-direction: column;
+    font-size: 13.5px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition: background .25s ease, color .2s ease;
+  }
+
+  /* Demo Strip */
+  .demo-bar {
+    flex-shrink: 0; z-index: 90;
+    background: rgba(11, 17, 32, .94); backdrop-filter: blur(12px);
+    color: #E2E8F0; padding: 7px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    font-size: 12px; border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .demo-bar-left { display: flex; align-items: center; gap: 9px; }
+  .demo-pill {
+    background: rgba(43, 122, 251, .26); color: #93C5FD;
+    padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px;
+  }
+  .demo-bar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .demo-btn {
+    border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.07); color: #F1F5F9;
+    padding: 4px 10px; border-radius: 7px; font-size: 11.5px; cursor: pointer; transition: .15s;
+  }
+  .demo-btn:hover { background: rgba(255,255,255,.16); }
+  .demo-btn.active { background: var(--fn-blue); border-color: #60A5FA; color: #fff; }
+
+  /* Native Desktop App Window */
+  .app-shell {
+    max-width: 1260px; width: calc(100% - 28px);
+    margin: 12px auto 16px;
+    background: var(--shell-bg);
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255, 255, 255, .55);
+    overflow: hidden; flex: 1; min-height: 0;
+    display: flex; position: relative;
+  }
+  body.dark .app-shell { box-shadow: var(--shadow-lg); }
+
+  /* Left Sidebar (Mole / CleanMyMac style) */
+  .sidebar {
+    width: 224px; flex-shrink: 0;
+    background: var(--sidebar-bg);
+    backdrop-filter: blur(24px);
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    padding: 18px 12px 14px;
+    z-index: 20;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 8px 16px; margin-bottom: 6px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(145deg, #3B8BFF 0%, #2B7AFB 55%, #165EE0 100%);
+    color: #fff; display: grid; place-items: center;
+    box-shadow: 0 6px 16px rgba(43, 122, 251, .34); flex-shrink: 0;
+  }
+  .brand-name { font-size: 14.5px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+  .brand-host { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; margin-top: 1px; }
+
+  .side-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; margin-top: 8px; }
+  .side-item {
+    border: none; background: transparent; color: var(--ink-2);
+    padding: 10px 11px; border-radius: 11px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13.5px; font-weight: 600; transition: .15s; text-align: left;
+  }
+  .side-item:hover { background: var(--surface-subtle); color: var(--ink); }
+  .side-item.active {
+    background: var(--fn-blue); color: #fff;
+    box-shadow: 0 6px 16px rgba(43, 122, 251, .28);
+  }
+  .side-item-l { display: flex; align-items: center; gap: 9px; }
+  .side-badge {
+    font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+    background: var(--surface-subtle); color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .side-item.active .side-badge { background: rgba(255,255,255,.22); color: #fff; }
+  .side-badge.warn { background: var(--fn-amber-soft); color: #D97706; }
+  .side-badge.red { background: var(--fn-red-soft); color: var(--fn-red); }
+
+  /* Sidebar Footer Widget */
+  .side-foot {
+    margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line-soft);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .mini-disk-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 11px; cursor: pointer; transition: .15s;
+  }
+  .mini-disk-card:hover { border-color: var(--fn-blue-border); }
+  .mini-disk-row { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; }
+  .mini-bar { height: 6px; border-radius: 999px; background: var(--ring-track); overflow: hidden; margin-top: 7px; }
+  .mini-bar-fill { height: 100%; border-radius: 999px; transition: width .35s ease; }
+  .side-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .side-tool-btn {
+    flex: 1; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+    border-radius: 9px; padding: 6px 8px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: .15s;
+  }
+  .side-tool-btn:hover { border-color: var(--fn-blue-border); color: var(--fn-blue); }
+
+  /* Right Workspace */
+  .workspace {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative;
+    transition: background .3s ease;
+  }
+  .workspace.ambient-clean { background-image: var(--ambient-clean); }
+  .workspace.ambient-analyze { background-image: var(--ambient-analyze); }
+  .workspace.ambient-docker { background-image: var(--ambient-docker); }
+  .workspace.ambient-status { background-image: var(--ambient-status); }
+
+  #global-banner { flex-shrink: 0; }
+  .banner {
+    padding: 10px 24px; font-size: 12.5px; display: flex; align-items: center;
+    justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line);
+  }
+  .banner.red { background: var(--fn-red-soft); color: var(--fn-red); border-color: rgba(239,68,68,.25); }
+  .banner.amber { background: var(--fn-amber-soft); color: #D97706; border-color: rgba(245,158,11,.28); }
+
+  .main-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 28px 34px; }
+
+  /* Headers */
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .page-title { font-size: 20px; font-weight: 800; letter-spacing: -.3px; color: var(--ink); }
+  .page-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  /* Glass Cards */
+  .card {
+    background: var(--surface); backdrop-filter: blur(16px);
+    border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px 20px; box-shadow: var(--shadow-sm); margin-bottom: 16px;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .card-title { font-size: 14.5px; font-weight: 700; color: var(--ink); display: inline-flex; align-items: center; gap: 7px; }
+  .card-sub { font-size: 12px; color: var(--muted); }
+
+  /* Hero Instrument Panel (Mole / CCleaner signature) */
+  .instrument-hero {
+    display: grid; grid-template-columns: 164px 1fr auto; gap: 24px; align-items: center;
+  }
+  @media (max-width: 920px) { .instrument-hero { grid-template-columns: 1fr; text-align: center; justify-items: center; } }
+
+  .gauge-wrap { position: relative; width: 156px; height: 156px; display: grid; place-items: center; }
+  .gauge-svg { width: 156px; height: 156px; transform: rotate(-90deg); }
+  .gauge-track { fill: none; stroke: var(--ring-track); stroke-width: 11; }
+  .gauge-fill {
+    fill: none; stroke-width: 11; stroke-linecap: round;
+    transition: stroke-dashoffset .65s cubic-bezier(.22,1,.36,1), stroke .3s;
+  }
+  .gauge-scan-arc {
+    fill: none; stroke: var(--fn-blue); stroke-width: 11; stroke-linecap: round;
+    stroke-dasharray: 85 360; opacity: 0; pointer-events: none;
+  }
+  .gauge-wrap.scanning .gauge-scan-arc { opacity: 1; animation: spin 1.1s linear infinite; transform-origin: 78px 78px; }
+  .gauge-center { position: absolute; text-align: center; }
+  .gauge-big { font-size: 28px; font-weight: 800; letter-spacing: -.6px; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .gauge-label { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 3px; }
+
+  .hero-mid { min-width: 0; }
+  .hero-headline { font-size: 19px; font-weight: 800; color: var(--ink); letter-spacing: -.25px; }
+  .hero-desc { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .hero-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+
+  /* Live Scan Feed (honest 1:1 progress, Mole CLI soul) */
+  .scan-console {
+    margin-top: 12px; background: var(--terminal-bg); color: var(--terminal-ink);
+    border-radius: 10px; padding: 9px 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border: 1px solid rgba(148, 163, 184, .18);
+  }
+  .scan-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .hero-cta { display: flex; flex-direction: column; gap: 8px; min-width: 158px; }
+
+  /* Buttons & Tags */
+  .btn {
+    border: 1px solid var(--line); background: var(--surface-solid); color: var(--ink);
+    padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: .15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--fn-blue-border); color: var(--fn-blue); }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn.primary {
+    background: linear-gradient(135deg, #3583FF 0%, #2B7AFB 55%, #1A65E5 100%);
+    border-color: transparent; color: #fff;
+    box-shadow: 0 6px 18px rgba(43, 122, 251, .30);
+  }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.05); color: #fff; transform: translateY(-1px); }
+  .btn.lg { padding: 11px 18px; font-size: 13.5px; border-radius: 12px; }
+  .btn.sm { padding: 4px 10px; font-size: 12px; border-radius: 8px; }
+  .btn.soft { background: var(--fn-blue-soft); border-color: var(--fn-blue-border); color: var(--fn-blue); }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: var(--surface-subtle); color: var(--ink-2); white-space: nowrap;
+  }
+  .tag.blue { background: var(--fn-blue-soft); color: var(--fn-blue); }
+  .tag.green { background: var(--fn-green-soft); color: var(--fn-green); }
+  .tag.amber { background: var(--fn-amber-soft); color: #D97706; }
+  .tag.red { background: var(--fn-red-soft); color: var(--fn-red); }
+
+  /* Segmented Control */
+  .seg-ctrl {
+    display: inline-flex; background: var(--surface-subtle); padding: 3px;
+    border-radius: 10px; border: 1px solid var(--line); gap: 2px;
+  }
+  .seg-btn {
+    border: none; background: transparent; padding: 5px 12px; border-radius: 7px;
+    font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; transition: .15s;
+  }
+  .seg-btn.active { background: var(--surface-solid); color: var(--fn-blue); box-shadow: var(--shadow-sm); }
+
+  /* Lists & Rows */
+  .clean-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line-soft);
+    background: var(--surface-solid); margin-bottom: 8px; cursor: pointer; transition: .15s;
+  }
+  .clean-row:last-child { margin-bottom: 0; }
+  .clean-row:hover { border-color: var(--fn-blue-border); box-shadow: var(--shadow-sm); }
+  .clean-row-l { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .row-ico {
+    width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0;
+  }
+  .row-ico.blue { background: var(--fn-blue-soft); color: var(--fn-blue); }
+  .row-ico.green { background: var(--fn-green-soft); color: var(--fn-green); }
+  .row-ico.amber { background: var(--fn-amber-soft); color: #D97706; }
+  .row-ico.red { background: var(--fn-red-soft); color: var(--fn-red); }
+  .row-title { font-weight: 700; font-size: 13.5px; color: var(--ink); }
+  .row-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .clean-row-r { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .size-num { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); min-width: 74px; text-align: right; }
+  .chk { width: 17px; height: 17px; accent-color: var(--fn-blue); cursor: pointer; flex-shrink: 0; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 860px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* Interactive Treemap (Mole Analyze signature) */
+  .treemap {
+    display: grid; grid-template-columns: 1.55fr 1fr; grid-template-rows: 130px 110px; gap: 8px;
+    margin: 12px 0 6px;
+  }
+  .tm-right { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; grid-row: span 2; }
+  .tm-sub-row { display: grid; grid-template-columns: 1.1fr 1fr; gap: 8px; }
+  .tm-cell {
+    border-radius: 13px; padding: 14px 16px; color: #fff; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: space-between;
+    position: relative; overflow: hidden; transition: transform .16s ease, box-shadow .16s ease;
+    border: 1px solid rgba(255,255,255,.18);
+  }
+  .tm-cell:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .tm-cell-name { font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+  .tm-cell-size { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+  .tm-cell-tag {
+    position: absolute; top: 10px; right: 10px; font-size: 10.5px; font-weight: 700;
+    background: rgba(0,0,0,.22); backdrop-filter: blur(6px); padding: 2px 7px; border-radius: 999px;
+  }
+
+  /* Bar Rank */
+  .bar-track { height: 8px; border-radius: 999px; background: var(--ring-track); overflow: hidden; flex: 1; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+
+  /* KPI Tile */
+  .kpi {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 15px 17px; box-shadow: var(--shadow-sm);
+  }
+  .kpi-k { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .kpi-v { font-size: 22px; font-weight: 800; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi-s { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  /* Drawer & Modal */
+  .overlay {
+    position: absolute; inset: 0; background: rgba(15, 23, 42, .32);
+    backdrop-filter: blur(3px); z-index: 60; display: none;
+  }
+  .overlay.open { display: block; }
+  .drawer {
+    position: absolute; top: 0; right: 0; bottom: 0; width: 420px; max-width: 92%;
+    background: var(--surface-solid); box-shadow: -14px 0 40px rgba(0, 0, 0, .18);
+    z-index: 70; transform: translateX(100%); transition: transform .22s cubic-bezier(.22,1,.36,1);
+    display: flex; flex-direction: column; border-left: 1px solid var(--line);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    padding: 18px 20px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .drawer-title { font-size: 15.5px; font-weight: 800; }
+  .drawer-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+  .kv:last-child { border-bottom: none; }
+  .kv-k { color: var(--muted); }
+  .kv-v { font-weight: 700; color: var(--ink); text-align: right; }
+  .path-box {
+    background: var(--surface-subtle); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 12px; color: var(--ink-2);
+    word-break: break-all; margin-top: 8px;
+  }
+  .tip-box {
+    background: var(--fn-blue-soft); border: 1px solid var(--fn-blue-border);
+    border-radius: 11px; padding: 11px 13px; font-size: 12.5px; color: var(--fn-blue); margin-top: 14px;
+  }
+  .tip-box.amber { background: var(--fn-amber-soft); border-color: rgba(245,158,11,.35); color: #D97706; }
+
+  .modal {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 440px; max-width: 92%; background: var(--surface-solid); border-radius: 16px;
+    box-shadow: var(--shadow-lg); border: 1px solid var(--line); z-index: 80; display: none; overflow: hidden;
+  }
+  .modal.open { display: block; }
+  .modal-head { padding: 18px 20px 10px; font-size: 16px; font-weight: 800; }
+  .modal-body { padding: 0 20px 18px; font-size: 13px; color: var(--ink-2); }
+  .modal-foot {
+    padding: 12px 20px; background: var(--surface-subtle); border-top: 1px solid var(--line);
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+
+  .toggle {
+    position: relative; width: 40px; height: 22px; border-radius: 999px;
+    background: #94A3B8; border: none; cursor: pointer; transition: .2s; flex-shrink: 0;
+  }
+  .toggle::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.22); transition: .2s;
+  }
+  .toggle.on { background: var(--fn-blue); }
+  .toggle.on::after { left: 21px; }
+  .sel {
+    border: 1px solid var(--line); background: var(--surface-solid); color: var(--ink);
+    border-radius: 8px; padding: 5px 10px; font-size: 12.5px; font-weight: 600;
+  }
+
+  .toast {
+    position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(16px);
+    background: rgba(15, 23, 42, .94); color: #fff; padding: 9px 18px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: .22s; z-index: 95;
+    box-shadow: var(--shadow-md); white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin { animation: spin .9s linear infinite; }
+</style>
+</head>
+<body>
+
+<!-- Presentation Strip -->
+<div class="demo-bar">
+  <div class="demo-bar-left">
+    <span class="demo-pill">V2 专业版原型</span>
+    <span>飞牛空间清理 · Mole 仪器级视觉 + 飞牛实机真实数据（192.168.11.147）</span>
+  </div>
+  <div class="demo-bar-actions">
+    <button class="demo-btn active" id="btn-scene-normal" onclick="switchScene('normal')">实机数据（正常）</button>
+    <button class="demo-btn" id="btn-scene-urgent" onclick="switchScene('urgent')">系统盘告急（94%）</button>
+    <button class="demo-btn" id="btn-scene-raid" onclick="switchScene('raid')">RAID 重建禁写</button>
+    <button class="demo-btn" id="btn-theme" onclick="toggleTheme()">暗夜模式</button>
+    <button class="demo-btn" onclick="resetDemo()">重置</button>
+  </div>
+</div>
+
+<!-- Native App Shell -->
+<div class="app-shell">
+  <!-- Left Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/><circle cx="12" cy="12" r="4"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">飞牛空间清理</div>
+        <div class="brand-host">fnos · 63 GB 系统盘</div>
+      </div>
+    </div>
+
+    <nav class="side-nav" id="side-nav"></nav>
+
+    <div class="side-foot">
+      <div class="mini-disk-card" onclick="switchNav('analyze')" title="查看系统盘构成">
+        <div class="mini-disk-row">
+          <span>系统盘水位</span>
+          <span id="side-sys-pct">60%</span>
+        </div>
+        <div class="mini-bar"><div class="mini-bar-fill" id="side-sys-bar" style="width:60%; background:var(--fn-blue);"></div></div>
+        <div style="font-size:11px; color:var(--muted); margin-top:5px;" id="side-sys-sub">可用 23.8 GB / 63 GB</div>
+      </div>
+      <div class="side-tools">
+        <button class="side-tool-btn" onclick="openHistoryDrawer()">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          记录
+        </button>
+        <button class="side-tool-btn" onclick="openSettingsDrawer()">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          设置
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Workspace -->
+  <div class="workspace ambient-clean" id="workspace">
+    <div id="global-banner"></div>
+    <main class="main-scroll" id="main-scroll"></main>
+
+    <!-- Overlays -->
+    <div class="overlay" id="overlay" onclick="closeAllOverlays()"></div>
+    <aside class="drawer" id="drawer" aria-hidden="true">
+      <div class="drawer-head">
+        <div class="drawer-title" id="drawer-title">详情</div>
+        <button class="btn sm" onclick="closeDrawer()">关闭</button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </aside>
+
+    <div class="modal" id="confirm-modal" role="dialog" aria-modal="true">
+      <div class="modal-head" id="modal-head">确认执行安全清理</div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal()">取消</button>
+        <button class="btn primary" id="modal-confirm-btn" onclick="confirmAction()">确认清理</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<script>
+const BASE_DATA = {
+  raidResync: false,
+  sysTotalGB: 63.0,
+  sysUsedGB: 36.0,
+  sysReservedGB: 3.2,
+  sysItems: [
+    { id: 'sys-log', name: '系统旧日志', desc: '已归档的系统运行日志，清理后自动续写', disk: '系统盘', sizeMB: 241, checked: true,
+      path: '/var/log/journal 及已轮转的 *.gz 归档', rule: '仅收缩历史归档日志，绝不触碰正在写入的活动日志句柄。' },
+    { id: 'pkg-cache', name: '安装包缓存', desc: '系统更新与应用下载完成后留下的缓存包', disk: '系统盘 / 存储空间 1', splitMB: { '系统盘': 227, '存储空间 1': 248 }, sizeMB: 475, checked: true,
+      path: '/var/cache/apt/archives 与 /vol1/appcenter-downloads', rule: '检测到正在更新或安装应用时自动跳过。' }
+  ],
+  ghostFiles: [],
+  trash: { vol1GB: 54.0, vol2GB: 66.0 },
+  oldResidues: [
+    { name: '旧位置 Docker 目录', size: '3.7 GB', disk: '存储空间 1', path: '/vol1/docker', desc: '当前 Docker 已迁至存储空间 2，旧路径保留的残留目录。确认无依赖后可前往文件管理删除。' },
+    { name: '应用更新回滚残留', size: '8.3 MB', disk: '系统盘', path: '/var/apps/.appstore-upgrade-rollback-*', desc: '应用升级时留下的临时回滚快照目录，仅只读展示。' }
+  ],
+  sysBreakdown: [
+    { id: 'os', name: '系统本体与运行环境', sizeGB: 18.5, color: '#2B7AFB', grad: 'linear-gradient(135deg,#3B8BFF,#1D68E8)', tag: '不可清理', path: '/usr (18 GB)、/boot (534 MB)、/etc (9 MB)', advice: '飞牛系统核心程序与硬件驱动，占系统盘近一半属正常现象。', canOpenFM: false },
+    { id: 'other', name: '其他系统与应用文件', sizeGB: 7.8, color: '#60A5FA', grad: 'linear-gradient(135deg,#60A5FA,#3B82F6)', tag: '只读', path: '根分区其余系统基础数据', advice: '系统正常运转所需数据，无需手动干预。', canOpenFM: false },
+    { id: 'home', name: '个人文件（存放在系统盘）', sizeGB: 4.8, color: '#6366F1', grad: 'linear-gradient(135deg,#818CF8,#4F46E5)', tag: '建议挪走', path: '/home/h523034406 (4.2 GB)、/root (639 MB)', advice: '包含 r5c-backup (1.6 GB) 与家目录 docker 备份 (1.1 GB)，建议手动搬移至存储空间 1。', canOpenFM: true },
+    { id: 'res', name: '系统预留空间', sizeGB: 3.2, color: '#64748B', grad: 'linear-gradient(135deg,#94A3B8,#64748B)', tag: '不可清理', path: 'ext4 5% root 安全预留块', advice: '防止系统盘写满导致网页打不开、无法登录的救命缓冲。', canOpenFM: false },
+    { id: 'tmp', name: '系统临时与日志', sizeGB: 2.9, color: '#10B981', grad: 'linear-gradient(135deg,#34D399,#059669)', tag: '部分可清', path: '/var (1.6 GB，含日志与 apt)、/tmp (1.3 GB)', advice: '旧日志与安装缓存可在「智能清理」安全释放；/tmp 含活跃服务目录不暴力清空。', canOpenFM: false },
+    { id: 'opt', name: '第三方程序直装', sizeGB: 2.0, color: '#0EA5E9', grad: 'linear-gradient(135deg,#38BDF8,#0284C7)', tag: '只读', path: '/opt (ovms、openvino、RoonServer、fastflowlm)', advice: '部分 AI 运行时和音频服务直接安装在系统盘，如需释放请通过对应应用卸载。', canOpenFM: true }
+  ],
+  vols: {
+    vol1: { name: '存储空间 1', totalTB: 81.9, usedTB: 37.74, metaGB: 106, snapshot: '不足 1 MB', trashGB: 54.0, deepScanned: false, disksSleeping: 6,
+      folders: [
+        { name: '用户 1000（个人文件）', size: '30.40 TB', pct: 80.5, path: '/vol1/1000', desc: '摄影材料、素材库、备份与文档' },
+        { name: '系统与应用共享层', size: '7.25 TB', pct: 19.2, path: '/vol1', desc: '应用数据、媒体转码与共享目录' },
+        { name: '文件系统元数据', size: '106 GB', pct: 0.28, path: 'Btrfs 元数据', desc: '用于维护 82 TB 阵列的文件索引与校验' },
+        { name: '回收站', size: '54.0 GB', pct: 0.14, path: '/vol1/1000/.@#local/trash', desc: '已删除但尚未彻底清空的文件' }
+      ]
+    },
+    vol2: { name: '存储空间 2', totalTB: 7.45, usedTB: 5.37, metaGB: 30, snapshot: '不足 1 MB', trashGB: 66.0, deepScanned: false, disksSleeping: 0,
+      folders: [
+        { name: '系统与应用数据（含 Docker）', size: '5.27 TB', pct: 98.1, path: '/vol2', desc: '其中 Docker 运行环境当前占 237 GB' },
+        { name: '用户 1000（个人文件）', size: '66.81 GB', pct: 1.24, path: '/vol2/1000', desc: '含 Photos、VM 与回收站 66 GB' },
+        { name: '文件系统元数据', size: '30.0 GB', pct: 0.56, path: 'Btrfs 元数据', desc: '维护 7.5 TB 卷的索引数据' },
+        { name: '用户 1002', size: '12.56 GB', pct: 0.23, path: '/vol2/1002', desc: '其他成员空间' }
+      ]
+    }
+  },
+  docker: {
+    disk: '存储空间 2',
+    activeImagesGB: 9.3,
+    cacheMB: 1440,
+    cacheChecked: true,
+    unusedImages: [
+      { id: 'img-1', name: 'pytorch/pytorch:2.4-cuda12', sizeMB: 14800, checked: false, lastUsed: '42 天前' },
+      { id: 'img-2', name: 'vllm/vllm-openai:v0.6.3', sizeMB: 12400, checked: false, lastUsed: '28 天前' },
+      { id: 'img-3', name: 'ghcr.io/open-webui/open-webui:old', sizeMB: 4200, checked: false, lastUsed: '19 天前' },
+      { id: 'img-4', name: '其他 151 个未使用的历史镜像', sizeMB: 25944, checked: false, lastUsed: '30 天以上' }
+    ],
+    containers: [
+      { name: 'creagen-aihot-cron', writableGB: 70.3, logMB: 476, logRotated: true, status: '运行中', warn: true, advice: '该容器内部已写入 70.3 GB 数据（多为抓取缓存或媒体目录未挂载到外部存储空间），请检查卷挂载设置，切勿直接删容器。' },
+      { name: 'fleet-server', writableGB: 1.76, logMB: 381, logRotated: true, status: '运行中', warn: false, advice: '内部写入正常，已启用 100 MB × 5 日志轮转。' },
+      { name: 'es-security', writableGB: 0.63, logMB: 286, logRotated: true, status: '运行中', warn: false, advice: '运行正常，已启用日志轮转。' },
+      { name: 'ctyun', writableGB: 0.19, logMB: 95, logRotated: true, status: '运行中', warn: false, advice: '运行正常。' },
+      { name: 'creagen-canvas-migrate-1', writableGB: 0.0, logMB: 2, logRotated: true, status: '已停止', warn: false, advice: '已停止容器仅只读展示，如需清理请前往飞牛 Docker 管理。' }
+    ]
+  }
+};
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+let state = {
+  scene: 'normal',
+  nav: 'clean',
+  analyzeDisk: 'sys',
+  analyzeView: 'treemap',
+  scanning: false,
+  scanLine: '就绪 · 最近扫描于 刚刚（已跳过休眠硬盘与网盘挂载）',
+  pendingModalMode: null,
+  data: null,
+  settings: { warnRemainGB: 5, journalMaxMB: 500, protectSleep: true },
+  history: [
+    { time: '2026-12-08 21:14', scope: '智能清理', items: '系统旧日志、安装包缓存', est: '系统盘 312 MB', actual: '系统盘 308 MB' }
+  ]
+};
+
+function initScene(key) {
+  const d = clone(BASE_DATA);
+  if (key === 'urgent') {
+    d.sysUsedGB = 59.2;
+    d.sysItems[0].sizeMB = 14540;
+    d.sysItems[0].desc = '异常报错导致系统日志暴涨，清理后立刻释放系统盘';
+    d.sysItems[1].splitMB['系统盘'] = 890;
+    d.sysItems[1].sizeMB = 1138;
+    d.ghostFiles = [
+      { proc: 'ffmpeg-transcode (PID 18422)', sizeGB: 6.8, disk: '系统盘', path: '/var/log/trim_transcode.log (deleted)', advice: '文件已被删除，但转码进程仍占着句柄导致空间不释放。重启「影视」或对应服务即可拿回 6.8 GB。' }
+    ];
+    d.sysBreakdown = [
+      { id: 'os', name: '系统本体与运行环境', sizeGB: 18.5, color: '#2B7AFB', grad: 'linear-gradient(135deg,#3B8BFF,#1D68E8)', tag: '不可清理', path: '/usr (18 GB)、/boot (534 MB)', advice: '系统核心文件，不可清理。', canOpenFM: false },
+      { id: 'tmp', name: '系统临时与日志（暴涨）', sizeGB: 17.5, color: '#EF4444', grad: 'linear-gradient(135deg,#F87171,#DC2626)', tag: '立即清理', path: '/var/log/journal (14.2 GB)、/var/cache/apt (890 MB)', advice: '旧日志已把系统盘撑爆，去「智能清理」一键释放。', canOpenFM: false },
+      { id: 'other', name: '第三方与其他系统文件', sizeGB: 11.6, color: '#60A5FA', grad: 'linear-gradient(135deg,#60A5FA,#3B82F6)', tag: '只读', path: '/opt (2.0 GB) 与根分区其余系统目录', advice: '常规运行数据。', canOpenFM: false },
+      { id: 'ghost', name: '已删除但未释放文件', sizeGB: 6.8, color: '#F59E0B', grad: 'linear-gradient(135deg,#FBBF24,#D97706)', tag: '需重启服务', path: '/var/log/trim_transcode.log (deleted)', advice: '重启占用进程即可拿回空间。', canOpenFM: false },
+      { id: 'home', name: '个人文件（系统盘）', sizeGB: 4.8, color: '#6366F1', grad: 'linear-gradient(135deg,#818CF8,#4F46E5)', tag: '建议挪走', path: '/home/h523034406 (4.2 GB)、/root (639 MB)', advice: '建议迁移至存储空间 1。', canOpenFM: true },
+      { id: 'res', name: '系统预留空间', sizeGB: 3.2, color: '#64748B', grad: 'linear-gradient(135deg,#94A3B8,#64748B)', tag: '不可清理', path: 'ext4 5% 预留块', advice: '防死机缓冲空间。', canOpenFM: false }
+    ];
+  } else if (key === 'raid') {
+    d.raidResync = true;
+  }
+  state.scene = key;
+  state.data = d;
+}
+
+function fmtMB(mb) {
+  if (mb <= 0) return '0 MB';
+  if (mb >= 1024) return (mb / 1024).toFixed(2) + ' GB';
+  return Math.round(mb) + ' MB';
+}
+
+function calcSysCleanByDisk() {
+  const map = {};
+  const add = (disk, mb) => { if (mb > 0) map[disk] = (map[disk] || 0) + mb; };
+  state.data.sysItems.forEach(it => {
+    if (!it.checked || it.sizeMB <= 0) return;
+    if (it.splitMB) Object.entries(it.splitMB).forEach(([k, v]) => add(k, v));
+    else add(it.disk, it.sizeMB);
+  });
+  return map;
+}
+
+function calcDockerSelectedMB() {
+  const dk = state.data.docker;
+  let mb = (dk.cacheChecked && dk.cacheMB > 0) ? dk.cacheMB : 0;
+  dk.unusedImages.forEach(i => { if (i.checked && i.sizeMB > 0) mb += i.sizeMB; });
+  return mb;
+}
+
+function renderSidebar() {
+  const d = state.data;
+  const pct = Math.round((d.sysUsedGB / d.sysTotalGB) * 100);
+  const avail = Math.max(0, d.sysTotalGB - d.sysUsedGB - d.sysReservedGB);
+  const sysCleanTotal = Object.values(calcSysCleanByDisk()).reduce((a, b) => a + b, 0);
+  const dkAvailMB = d.docker.cacheMB + d.docker.unusedImages.reduce((s, i) => s + i.sizeMB, 0);
+
+  const navItems = [
+    { id: 'clean', label: '智能清理', badge: sysCleanTotal > 0 ? fmtMB(sysCleanTotal) : '干净', badgeCls: avail < state.settings.warnRemainGB ? 'red' : '',
+      icon: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>' },
+    { id: 'analyze', label: '空间透视', badge: `${pct}%`, badgeCls: pct >= 85 ? 'red' : '',
+      icon: '<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>' },
+    { id: 'docker', label: 'Docker 瘦身', badge: dkAvailMB > 0 ? fmtMB(dkAvailMB) : '正常', badgeCls: 'warn',
+      icon: '<svg class="ic" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>' },
+    { id: 'status', label: '存储守卫', badge: d.raidResync ? '重建中' : '正常', badgeCls: d.raidResync ? 'warn' : '',
+      icon: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' }
+  ];
+
+  document.getElementById('side-nav').innerHTML = navItems.map(n => `
+    <button class="side-item ${state.nav === n.id ? 'active' : ''}" onclick="switchNav('${n.id}')">
+      <span class="side-item-l">${n.icon}${n.label}</span>
+      <span class="side-badge ${n.badgeCls}">${n.badge}</span>
+    </button>
+  `).join('');
+
+  document.getElementById('side-sys-pct').textContent = `${pct}%`;
+  const bar = document.getElementById('side-sys-bar');
+  bar.style.width = `${pct}%`;
+  bar.style.background = (avail < state.settings.warnRemainGB || pct >= 85) ? 'var(--fn-red)' : (pct >= 75 ? 'var(--fn-amber)' : 'var(--fn-blue)');
+  document.getElementById('side-sys-sub').textContent = `可用 ${avail.toFixed(1)} GB / ${d.sysTotalGB} GB`;
+
+  const ws = document.getElementById('workspace');
+  ws.className = `workspace ambient-${state.nav}`;
+
+  const banner = document.getElementById('global-banner');
+  if (d.raidResync) {
+    banner.innerHTML = `<div class="banner amber">
+      <div><strong>存储阵列正在重建校验中</strong> — 为保障数据安全，全站清理操作已自动锁定，完成后恢复。</div>
+      <span class="tag amber">全局禁写保护</span>
+    </div>`;
+  } else if (avail < state.settings.warnRemainGB) {
+    banner.innerHTML = `<div class="banner red">
+      <div><strong>系统盘仅剩 ${avail.toFixed(1)} GB</strong> — 写满会导致网页无法登录或应用崩溃，请立即释放系统旧日志。</div>
+      ${state.nav !== 'clean' ? '<button class="btn sm" onclick="switchNav(\'clean\')">去清理</button>' : '<span class="tag red">急救模式</span>'}
+    </div>`;
+  } else {
+    banner.innerHTML = '';
+  }
+
+  ['normal', 'urgent', 'raid'].forEach(k => {
+    const b = document.getElementById('btn-scene-' + k);
+    if (b) b.classList.toggle('active', state.scene === k);
+  });
+}
+
+function renderCleanView() {
+  const d = state.data;
+  const pct = Math.round((d.sysUsedGB / d.sysTotalGB) * 100);
+  const avail = Math.max(0, d.sysTotalGB - d.sysUsedGB - d.sysReservedGB);
+  const byDisk = calcSysCleanByDisk();
+  const totalMB = Object.values(byDisk).reduce((a, b) => a + b, 0);
+  const circ = 2 * Math.PI * 66;
+  const offset = circ * (1 - pct / 100);
+  const ringColor = (avail < state.settings.warnRemainGB || pct >= 85) ? '#EF4444' : (pct >= 75 ? '#F59E0B' : '#2B7AFB');
+  const dkTotalMB = d.docker.cacheMB + d.docker.unusedImages.reduce((s, i) => s + i.sizeMB, 0);
+  const splitPills = Object.keys(byDisk).length
+    ? Object.entries(byDisk).map(([k, v]) => `<span class="tag blue">${k} · ${fmtMB(v)}</span>`).join('')
+    : `<span class="tag green">系统盘可安全清理项已清空</span>`;
+
+  const disabledClean = d.raidResync || totalMB <= 0 || state.scanning;
+
+  return `
+    <div class="page-head">
+      <div>
+        <div class="page-title">智能清理</div>
+        <div class="page-sub">系统盘 ${d.sysTotalGB} GB · 存储空间 1 (${d.vols.vol1.totalTB} TB) · 存储空间 2 (${d.vols.vol2.totalTB} TB)</div>
+      </div>
+    </div>
+
+    <!-- Instrument Hero -->
+    <section class="card">
+      <div class="instrument-hero">
+        <div class="gauge-wrap ${state.scanning ? 'scanning' : ''}">
+          <svg class="gauge-svg" viewBox="0 0 156 156">
+            <circle class="gauge-track" cx="78" cy="78" r="66"></circle>
+            <circle class="gauge-fill" cx="78" cy="78" r="66" stroke="${ringColor}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"></circle>
+            <circle class="gauge-scan-arc" cx="78" cy="78" r="66"></circle>
+          </svg>
+          <div class="gauge-center">
+            <div class="gauge-big">${pct}%</div>
+            <div class="gauge-label">系统盘已用</div>
+          </div>
+        </div>
+
+        <div class="hero-mid">
+          <div class="hero-headline">${totalMB > 0 ? `发现可安全释放 ${fmtMB(totalMB)}` : '系统盘当前很干净'}</div>
+          <div class="hero-desc">系统盘可用 ${avail.toFixed(1)} GB（另有 ${d.sysReservedGB} GB 系统预留空间防止写满卡死）</div>
+          <div class="hero-pills">${splitPills}</div>
+          <div class="scan-console">
+            <span class="scan-path">$ ${state.scanLine}</span>
+            <span style="color:#64748B; flex-shrink:0;">只读扫描</span>
+          </div>
+        </div>
+
+        <div class="hero-cta">
+          <button class="btn primary lg" onclick="openCleanModal('sys')" ${disabledClean ? 'disabled' : ''}>
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            ${d.raidResync ? '阵列重建中' : '立即安全清理'}
+          </button>
+          <button class="btn" onclick="runLiveScan()" ${state.scanning ? 'disabled' : ''}>
+            <svg class="ic ${state.scanning ? 'spin' : ''}" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            ${state.scanning ? '正在扫描' : '重新扫描'}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Safe Clean List -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">系统级安全清理 <span class="tag green">可自动重建</span></div>
+          <div class="card-sub">清理后不影响任何个人数据或正在运行的服务</div>
+        </div>
+      </div>
+      ${d.sysItems.map(it => `
+        <div class="clean-row" onclick="openSysCleanDrawer('${it.id}')">
+          <div class="clean-row-l">
+            <input type="checkbox" class="chk" ${it.checked ? 'checked' : ''} ${it.sizeMB <= 0 ? 'disabled' : ''}
+              onclick="event.stopPropagation(); toggleSysItem('${it.id}')" />
+            <div class="row-ico ${it.sizeMB > 1000 ? 'red' : 'blue'}">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div>
+              <div class="row-title">${it.name}</div>
+              <div class="row-sub">${it.desc}</div>
+            </div>
+          </div>
+          <div class="clean-row-r">
+            <span class="tag">${it.disk}</span>
+            <div class="size-num">${it.sizeMB <= 0 ? '<span class="tag green">已清理</span>' : fmtMB(it.sizeMB)}</div>
+          </div>
+        </div>
+      `).join('')}
+    </section>
+
+    <!-- Smart Guidance Cards (Zero overlap with Docker module) -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">空间大户与异常提醒</div>
+          <div class="card-sub">以下项目涉及容器或个人文件，引导至专属页面处理，绝不误删</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="clean-row" style="margin:0" onclick="switchNav('docker')">
+          <div class="clean-row-l">
+            <div class="row-ico blue"><svg class="ic" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+            <div>
+              <div class="row-title">Docker 可释放约 ${fmtMB(dkTotalMB)}</div>
+              <div class="row-sub">另发现 1 个容器内部异常写入 70.3 GB</div>
+            </div>
+          </div>
+          <span class="btn sm soft">去处理 →</span>
+        </div>
+
+        <div class="clean-row" style="margin:0" onclick="openTrashDrawer()">
+          <div class="clean-row-l">
+            <div class="row-ico blue"><svg class="ic" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+            <div>
+              <div class="row-title">回收站共占 ${(d.trash.vol1GB + d.trash.vol2GB).toFixed(0)} GB</div>
+              <div class="row-sub">存储空间 1 占 ${d.trash.vol1GB} GB · 存储空间 2 占 ${d.trash.vol2GB} GB</div>
+            </div>
+          </div>
+          <span class="btn sm">去清空 →</span>
+        </div>
+
+        <div class="clean-row" style="margin:0" onclick="openGhostDrawer()">
+          <div class="clean-row-l">
+            <div class="row-ico ${d.ghostFiles.length ? 'red' : 'green'}"><svg class="ic" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+            <div>
+              <div class="row-title">已删除但未释放 · ${d.ghostFiles.length ? d.ghostFiles[0].sizeGB + ' GB' : '0 B'}</div>
+              <div class="row-sub">${d.ghostFiles.length ? d.ghostFiles[0].proc + ' 仍占着句柄' : '未发现进程锁死空间（已过滤内存映射）'}</div>
+            </div>
+          </div>
+          <span class="tag ${d.ghostFiles.length ? 'red' : 'green'}">${d.ghostFiles.length ? '需重启' : '正常'}</span>
+        </div>
+
+        <div class="clean-row" style="margin:0" onclick="openResidueDrawer()">
+          <div class="clean-row-l">
+            <div class="row-ico amber"><svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
+            <div>
+              <div class="row-title">旧位置与疑似卸载残留 · 3.7 GB</div>
+              <div class="row-sub">迁移前留在存储空间 1 的旧 Docker 目录</div>
+            </div>
+          </div>
+          <span class="btn sm">查看 →</span>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderAnalyzeView() {
+  const d = state.data;
+  const dk = state.analyzeDisk;
+  let content = '';
+
+  if (dk === 'sys') {
+    const items = d.sysBreakdown;
+    const avail = Math.max(0, d.sysTotalGB - d.sysUsedGB - d.sysReservedGB);
+    const treemapHtml = `
+      <div class="treemap">
+        <div class="tm-cell" style="background:${items[0].grad}" onclick="openSysBlockDrawer(0)">
+          <span class="tm-cell-tag">${items[0].tag}</span>
+          <div class="tm-cell-name">${items[0].name}</div>
+          <div class="tm-cell-size">${items[0].sizeGB.toFixed(1)} GB</div>
+        </div>
+        <div class="tm-right">
+          <div class="tm-cell" style="background:${items[1].grad}" onclick="openSysBlockDrawer(1)">
+            <span class="tm-cell-tag">${items[1].tag}</span>
+            <div class="tm-cell-name">${items[1].name}</div>
+            <div class="tm-cell-size">${items[1].sizeGB.toFixed(1)} GB</div>
+          </div>
+          <div class="tm-sub-row">
+            <div class="tm-cell" style="background:${items[2].grad}" onclick="openSysBlockDrawer(2)">
+              <div class="tm-cell-name" style="font-size:12.5px">${items[2].name}</div>
+              <div class="tm-cell-size" style="font-size:17px">${items[2].sizeGB.toFixed(1)} GB</div>
+            </div>
+            <div class="tm-cell" style="background:${items[4].grad}" onclick="openSysBlockDrawer(4)">
+              <div class="tm-cell-name" style="font-size:12.5px">${items[4].name}</div>
+              <div class="tm-cell-size" style="font-size:17px">${items[4].sizeGB.toFixed(1)} GB</div>
+            </div>
+          </div>
+        </div>
+        <div class="tm-sub-row">
+          <div class="tm-cell" style="background:${items[3].grad}" onclick="openSysBlockDrawer(3)">
+            <span class="tm-cell-tag">${items[3].tag}</span>
+            <div class="tm-cell-name" style="font-size:12.5px">${items[3].name}</div>
+            <div class="tm-cell-size" style="font-size:17px">${items[3].sizeGB.toFixed(1)} GB</div>
+          </div>
+          <div class="tm-cell" style="background:${items[5].grad}" onclick="openSysBlockDrawer(5)">
+            <span class="tm-cell-tag">${items[5].tag}</span>
+            <div class="tm-cell-name" style="font-size:12.5px">${items[5].name}</div>
+            <div class="tm-cell-size" style="font-size:17px">${items[5].sizeGB.toFixed(1)} GB</div>
+          </div>
+        </div>
+      </div>`;
+
+    const listHtml = items.map((b, i) => `
+      <div class="clean-row" onclick="openSysBlockDrawer(${i})">
+        <div class="clean-row-l" style="flex:1">
+          <span style="width:11px;height:11px;border-radius:3px;background:${b.color};flex-shrink:0;"></span>
+          <div style="min-width:165px;">
+            <div class="row-title">${b.name}</div>
+            <div class="row-sub">${b.tag}</div>
+          </div>
+          <div class="bar-track" style="max-width:260px;"><div class="bar-fill" style="width:${(b.sizeGB / d.sysTotalGB) * 100}%; background:${b.color};"></div></div>
+        </div>
+        <div class="clean-row-r">
+          <div class="size-num">${b.sizeGB.toFixed(1)} GB</div>
+          <span class="btn sm">查看</span>
+        </div>
+      </div>`).join('');
+
+    content = `
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">系统盘空间透视（${d.sysTotalGB} GB）</div>
+            <div class="card-sub">已用 ${d.sysUsedGB.toFixed(1)} GB + 系统预留 ${d.sysReservedGB} GB + 可用 ${avail.toFixed(1)} GB = ${d.sysTotalGB} GB · 点击任意色块查看路径与去向</div>
+          </div>
+          <div class="seg-ctrl">
+            <button class="seg-btn ${state.analyzeView === 'treemap' ? 'active' : ''}" onclick="setAnalyzeView('treemap')">矩形树图</button>
+            <button class="seg-btn ${state.analyzeView === 'list' ? 'active' : ''}" onclick="setAnalyzeView('list')">排行列表</button>
+          </div>
+        </div>
+        ${state.analyzeView === 'treemap' ? treemapHtml : listHtml}
+      </section>`;
+  } else {
+    const vol = d.vols[dk];
+    content = `
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="kpi"><div class="kpi-k">已用 / 总容量</div><div class="kpi-v">${vol.usedTB} / ${vol.totalTB} TB</div><div class="kpi-s">剩余 ${(vol.totalTB - vol.usedTB).toFixed(2)} TB</div></div>
+        <div class="kpi"><div class="kpi-k">快照独占空间</div><div class="kpi-v">${vol.snapshot}</div><div class="kpi-s">直接读取卷配额，零硬盘负载</div></div>
+        <div class="kpi"><div class="kpi-k">回收站占用</div><div class="kpi-v" style="color:var(--fn-blue)">${vol.trashGB} GB</div><div class="kpi-s">清空后立即释放</div></div>
+      </div>
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${vol.name} · 顶层目录占用</div>
+            <div class="card-sub">已自动跳过网盘挂载；未主动扫描子目录以保持机械盘休眠</div>
+          </div>
+          <button class="btn sm" onclick="triggerDeepVolScan('${dk}')">
+            ${vol.deepScanned ? '已缓存深扫结果' : (vol.disksSleeping ? `深度分析（将唤醒 ${vol.disksSleeping} 块硬盘）` : '刷新目录统计')}
+          </button>
+        </div>
+        ${vol.folders.map((f, i) => `
+          <div class="clean-row" onclick="openVolFolderDrawer('${dk}', ${i})">
+            <div class="clean-row-l" style="flex:1">
+              <div class="row-ico blue"><svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
+              <div style="min-width:190px;">
+                <div class="row-title">${f.name}</div>
+                <div class="row-sub">${f.desc}</div>
+              </div>
+              <div class="bar-track" style="max-width:220px;"><div class="bar-fill" style="width:${Math.max(3, f.pct)}%; background:var(--fn-blue);"></div></div>
+            </div>
+            <div class="clean-row-r">
+              <div class="size-num">${f.size}</div>
+              <span class="btn sm">在文件管理打开</span>
+            </div>
+          </div>
+        `).join('')}
+      </section>`;
+  }
+
+  return `
+    <div class="page-head">
+      <div>
+        <div class="page-title">空间透视</div>
+        <div class="page-sub">默认只透视系统盘，存储空间按需读取，绝不偷偷唤醒休眠盘</div>
+      </div>
+      <div class="seg-ctrl">
+        <button class="seg-btn ${dk === 'sys' ? 'active' : ''}" onclick="setAnalyzeDisk('sys')">系统盘</button>
+        <button class="seg-btn ${dk === 'vol1' ? 'active' : ''}" onclick="setAnalyzeDisk('vol1')">存储空间 1</button>
+        <button class="seg-btn ${dk === 'vol2' ? 'active' : ''}" onclick="setAnalyzeDisk('vol2')">存储空间 2</button>
+      </div>
+    </div>
+    ${content}
+  `;
+}
+
+function renderDockerView() {
+  const dk = state.data.docker;
+  const selMB = calcDockerSelectedMB();
+  const unusedTotalGB = dk.unusedImages.reduce((s, i) => s + i.sizeMB, 0) / 1024;
+  const totalImagesGB = dk.activeImagesGB + unusedTotalGB;
+  const dockerTotalGB = 171.7 + totalImagesGB + dk.cacheMB / 1024;
+  const disabledClean = state.data.raidResync || selMB <= 0;
+
+  return `
+    <div class="page-head">
+      <div>
+        <div class="page-title">Docker 瘦身</div>
+        <div class="page-sub">Docker 存储位置：${dk.disk}（不影响系统盘） · 全程调用官方 API，绝不碰数据卷</div>
+      </div>
+      <button class="btn primary" onclick="openCleanModal('docker')" ${disabledClean ? 'disabled' : ''}>
+        清理已选 ${selMB > 0 ? fmtMB(selMB) : ''}
+      </button>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:16px;">
+      <div class="kpi"><div class="kpi-k">Docker 总占用</div><div class="kpi-v">${dockerTotalGB.toFixed(1)} GB</div><div class="kpi-s">位于 ${dk.disk}</div></div>
+      <div class="kpi"><div class="kpi-k">镜像总占用</div><div class="kpi-v">${totalImagesGB.toFixed(1)} GB</div><div class="kpi-s">${unusedTotalGB > 0 ? unusedTotalGB.toFixed(1) + ' GB 当前未使用' : '无闲置镜像'}</div></div>
+      <div class="kpi"><div class="kpi-k">容器内部写入</div><div class="kpi-v" style="color:var(--fn-amber)">72.9 GB</div><div class="kpi-s">1 个运行中容器异常偏大</div></div>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">构建缓存与悬空镜像 <span class="tag green">可安全清理</span></div>
+          <div class="card-sub">无任何容器引用的中间构建层</div>
+        </div>
+      </div>
+      <div class="clean-row" onclick="toggleDockerCache()">
+        <div class="clean-row-l">
+          <input type="checkbox" class="chk" ${dk.cacheChecked ? 'checked' : ''} ${dk.cacheMB <= 0 ? 'disabled' : ''} onclick="event.stopPropagation(); toggleDockerCache()" />
+          <div class="row-ico green"><svg class="ic" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+          <div>
+            <div class="row-title">Docker 构建缓存与无主镜像层</div>
+            <div class="row-sub">共 405 条缓存记录，删除不影响运行中的容器</div>
+          </div>
+        </div>
+        <div class="clean-row-r">
+          <span class="tag">${dk.disk}</span>
+          <div class="size-num">${dk.cacheMB <= 0 ? '<span class="tag green">已清理</span>' : fmtMB(dk.cacheMB)}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">未使用的镜像 <span class="tag amber">逐项确认</span></div>
+          <div class="card-sub">删除后如需重新部署需重新下载，网络不佳时可能较慢，不提供全选</div>
+        </div>
+      </div>
+      ${dk.unusedImages.map(img => `
+        <div class="clean-row" onclick="toggleDockerImage('${img.id}')">
+          <div class="clean-row-l">
+            <input type="checkbox" class="chk" ${img.checked ? 'checked' : ''} ${img.sizeMB <= 0 ? 'disabled' : ''} onclick="event.stopPropagation(); toggleDockerImage('${img.id}')" />
+            <div>
+              <div class="row-title" style="font-family:ui-monospace,monospace; font-size:12.5px;">${img.name}</div>
+              <div class="row-sub">最近使用：${img.lastUsed}</div>
+            </div>
+          </div>
+          <div class="clean-row-r">
+            <div class="size-num">${img.sizeMB <= 0 ? '<span class="tag green">已删除</span>' : fmtMB(img.sizeMB)}</div>
+          </div>
+        </div>
+      `).join('')}
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">容器内部写入与日志体检 <span class="tag">只读诊断</span></div>
+          <div class="card-sub">数据卷与已停容器仅展示不删；发现写入异常请排查挂载目录</div>
+        </div>
+      </div>
+      ${dk.containers.map((c, idx) => `
+        <div class="clean-row" onclick="openContainerDrawer(${idx})">
+          <div class="clean-row-l">
+            <div class="row-ico ${c.warn ? 'red' : 'blue'}"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></div>
+            <div>
+              <div class="row-title">${c.name}</div>
+              <div class="row-sub">日志 ${c.logMB} MB · 已开启自动轮转</div>
+            </div>
+          </div>
+          <div class="clean-row-r">
+            <span class="tag ${c.warn ? 'red' : (c.status === '运行中' ? 'green' : '')}">${c.warn ? '写入异常' : c.status}</span>
+            <div class="size-num" style="${c.warn ? 'color:var(--fn-red)' : ''}">${c.writableGB >= 1 ? c.writableGB.toFixed(2) + ' GB' : Math.round(c.writableGB * 1024) + ' MB'}</div>
+          </div>
+        </div>
+      `).join('')}
+    </section>
+  `;
+}
+
+function renderStatusView() {
+  const d = state.data;
+  return `
+    <div class="page-head">
+      <div>
+        <div class="page-title">存储守卫</div>
+        <div class="page-sub">只关注与安全清理直接相关的底层保护状态，不轮询唤醒硬盘</div>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:16px;">
+      <div class="kpi">
+        <div class="kpi-k">存储阵列状态</div>
+        <div class="kpi-v" style="color:${d.raidResync ? 'var(--fn-amber)' : 'var(--fn-green)'}">${d.raidResync ? '重建校验中' : '全部正常'}</div>
+        <div class="kpi-s">${d.raidResync ? '已自动锁定全站清理操作' : '6 块数据盘 + 4 块高速盘健康'}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-k">硬盘休眠保护</div>
+        <div class="kpi-v">${state.settings.protectSleep ? '已开启' : '已关闭'}</div>
+        <div class="kpi-s">仅读取缓存态，扫描不唤醒休眠盘</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-k">升级与安装锁</div>
+        <div class="kpi-v" style="color:var(--fn-green)">空闲</div>
+        <div class="kpi-s">系统更新或应用安装时自动禁写</div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">保护规则与底层详情</div>
+          <div class="card-sub">高级底层状态默认折叠，点击可查看原始设备信息</div>
+        </div>
+      </div>
+      <div class="clean-row" onclick="openDrawer('存储阵列底层详情', '<div class=path-box>md2 : active raid5 [6/6] [UUUUUU] (81.9 TB)<br>md0 : active linear [4/4] (7.5 TB NVMe)<br>md1 : active raid1 NVMe 缓存池 (1.8 TB)</div><div class=tip-box>清理前自动读取 /proc/mdstat，检测到 resync 或 recovery 时全局禁写。</div>')">
+        <div class="clean-row-l">
+          <div class="row-ico ${d.raidResync ? 'amber' : 'green'}"><svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <div>
+            <div class="row-title">阵列同步防碰撞保护</div>
+            <div class="row-sub">检测到 RAID 重建或降级时自动暂停清理</div>
+          </div>
+        </div>
+        <span class="tag ${d.raidResync ? 'amber' : 'green'}">${d.raidResync ? '保护触发中' : '运行正常'}</span>
+      </div>
+
+      <div class="clean-row" onclick="openDrawer('网盘与虚拟挂载白名单', '<div class=path-box>自动放行：ext4 / btrfs / xfs 本地物理卷<br>自动跳过：/fs (trimafs)、/vol02 下的 8 个 fuse.rclone 与 CIFS 网盘挂载</div><div class=tip-box>彻底杜绝扫描网盘触发风控封号或误删云端文件。</div>')">
+        <div class="clean-row-l">
+          <div class="row-ico blue"><svg class="ic" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></div>
+          <div>
+            <div class="row-title">网盘挂载隔离保护</div>
+            <div class="row-sub">已自动隔离 9 个远程网盘与聚合挂载点</div>
+          </div>
+        </div>
+        <span class="tag blue">已启用</span>
+      </div>
+
+      <div class="clean-row" onclick="openDrawer('网关与权限边界', '<div class=path-box>接入方式：Unix Socket (app.sock) via trim_nginx<br>可见范围：仅飞牛系统管理员 (allUsers: false)<br>端口暴露：0 个独立 TCP 端口</div><div class=tip-box>复用飞牛原生登录态，不暴露公网端口，所有清理动作走白名单 ID，不接受任意路径。</div>')">
+        <div class="clean-row-l">
+          <div class="row-ico green"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <div>
+            <div class="row-title">管理员网关安全鉴权</div>
+            <div class="row-sub">零独立端口暴露，复用飞牛管理员登录态</div>
+          </div>
+        </div>
+        <span class="tag green">已加固</span>
+      </div>
+    </section>
+  `;
+}
+
+function render() {
+  renderSidebar();
+  const el = document.getElementById('main-scroll');
+  if (state.nav === 'clean') el.innerHTML = renderCleanView();
+  else if (state.nav === 'analyze') el.innerHTML = renderAnalyzeView();
+  else if (state.nav === 'docker') el.innerHTML = renderDockerView();
+  else el.innerHTML = renderStatusView();
+}
+
+// Interactions
+function switchNav(id) { state.nav = id; render(); }
+function setAnalyzeDisk(dk) { state.analyzeDisk = dk; render(); }
+function setAnalyzeView(v) { state.analyzeView = v; render(); }
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  const isDark = document.body.classList.contains('dark');
+  document.getElementById('btn-theme').textContent = isDark ? '浅色模式' : '暗夜模式';
+  document.getElementById('btn-theme').classList.toggle('active', isDark);
+}
+function switchScene(key) {
+  initScene(key);
+  closeAllOverlays();
+  render();
+  showToast(key === 'normal' ? '已切换至实机数据（正常）' : key === 'urgent' ? '已模拟系统盘 94% 告急' : '已模拟 RAID 重建禁写保护');
+}
+function resetDemo() { initScene(state.scene); closeAllOverlays(); render(); showToast('已重置演示数据'); }
+
+function toggleSysItem(id) {
+  const it = state.data.sysItems.find(x => x.id === id);
+  if (it && it.sizeMB > 0) { it.checked = !it.checked; render(); }
+}
+function toggleDockerCache() {
+  if (state.data.docker.cacheMB > 0) { state.data.docker.cacheChecked = !state.data.docker.cacheChecked; render(); }
+}
+function toggleDockerImage(id) {
+  const img = state.data.docker.unusedImages.find(x => x.id === id);
+  if (img && img.sizeMB > 0) { img.checked = !img.checked; render(); }
+}
+
+function runLiveScan() {
+  if (state.scanning) return;
+  state.scanning = true;
+  const steps = [
+    '检查 /proc/mdstat 存储阵列与 dpkg 升级锁...',
+    '统计系统日志 /var/log/journal 与安装包缓存...',
+    '查询 Docker Engine API 镜像与构建缓存...',
+    '校验真实磁盘已删未释放句柄（跳过 /memfd）...',
+    '读取 Btrfs 卷配额（跳过休眠硬盘与 /vol02 网盘）...'
+  ];
+  let idx = 0;
+  state.scanLine = steps[0];
+  render();
+  const timer = setInterval(() => {
+    idx++;
+    if (idx < steps.length) {
+      state.scanLine = steps[idx];
+      render();
+    } else {
+      clearInterval(timer);
+      state.scanning = false;
+      state.scanLine = '扫描完成 · 全部数据与实机状态同步（未唤醒休眠盘）';
+      render();
+      showToast('扫描完成');
+    }
+  }, 360);
+}
+
+function triggerDeepVolScan(dk) {
+  const vol = state.data.vols[dk];
+  if (vol.deepScanned) { showToast('当前已展示最新缓存结果'); return; }
+  vol.deepScanned = true;
+  render();
+  showToast(`已按需完成 ${vol.name} 顶层目录复核并缓存`);
+}
+
+function openCleanModal(mode) {
+  state.pendingModalMode = mode;
+  if (mode === 'sys') {
+    const byDisk = calcSysCleanByDisk();
+    const lines = Object.entries(byDisk).map(([k, v]) => `<li><strong>${k}</strong>：预计释放 ${fmtMB(v)}</li>`).join('');
+    document.getElementById('modal-head').textContent = '确认执行系统安全清理';
+    document.getElementById('modal-body').innerHTML = `
+      <p>将清理以下可自动重建项：</p>
+      <ul style="margin:10px 0 10px 18px; line-height:1.8;">${lines}</ul>
+      <p style="font-size:12px; color:var(--muted);">清理完成后延迟 2 秒通过 statfs 核验各盘实际释放量。</p>`;
+  } else {
+    const mb = calcDockerSelectedMB();
+    const hasImg = state.data.docker.unusedImages.some(i => i.checked && i.sizeMB > 0);
+    document.getElementById('modal-head').textContent = '确认执行 Docker 瘦身';
+    document.getElementById('modal-body').innerHTML = `
+      <p>预计在 <strong>${state.data.docker.disk}</strong> 释放 <strong>${fmtMB(mb)}</strong>（不会改动系统盘与数据卷）。</p>
+      ${hasImg ? '<div class="tip-box amber">包含已勾选的未使用镜像，删除后如再次部署需重新下载。</div>' : ''}`;
+  }
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('confirm-modal').classList.add('open');
+}
+
+function confirmAction() {
+  const mode = state.pendingModalMode;
+  closeModal();
+  const now = new Date();
+  const ts = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  if (mode === 'sys') {
+    const byDisk = calcSysCleanByDisk();
+    const names = [];
+    let sysFreedMB = 0;
+    state.data.sysItems.forEach(it => {
+      if (it.checked && it.sizeMB > 0) {
+        names.push(it.name);
+        if (it.splitMB) sysFreedMB += (it.splitMB['系统盘'] || 0);
+        else if (it.disk === '系统盘') sysFreedMB += it.sizeMB;
+        it.sizeMB = 0; it.checked = false;
+      }
+    });
+    if (sysFreedMB > 0) {
+      const freedGB = sysFreedMB / 1024;
+      state.data.sysUsedGB = Math.max(24.0, state.data.sysUsedGB - freedGB);
+      const seg = state.data.sysBreakdown.find(b => b.id === 'tmp');
+      if (seg) {
+        seg.sizeGB = Math.max(0.2, +(seg.sizeGB - freedGB).toFixed(2));
+        if (seg.sizeGB < 3) { seg.name = '系统临时与日志'; seg.color = '#10B981'; seg.grad = 'linear-gradient(135deg,#34D399,#059669)'; seg.tag = '已清理'; }
+      }
+    }
+    const est = Object.entries(byDisk).map(([k, v]) => `${k} ${fmtMB(v)}`).join(' · ');
+    const act = Object.entries(byDisk).map(([k, v]) => `${k} ${fmtMB(v * 0.98)}`).join(' · ');
+    state.history.unshift({ time: ts, scope: '智能清理', items: names.join('、'), est, actual: act });
+    render();
+    showToast(`清理完成，实际释放：${act}`);
+  } else if (mode === 'docker') {
+    const dk = state.data.docker;
+    const totalMB = calcDockerSelectedMB();
+    const names = [];
+    if (dk.cacheChecked && dk.cacheMB > 0) { names.push('构建缓存与悬空镜像'); dk.cacheMB = 0; dk.cacheChecked = false; }
+    let imgCnt = 0;
+    dk.unusedImages.forEach(i => { if (i.checked && i.sizeMB > 0) { imgCnt++; i.sizeMB = 0; i.checked = false; } });
+    if (imgCnt) names.push(`未用镜像 ×${imgCnt}`);
+    const est = `${dk.disk} ${fmtMB(totalMB)}`;
+    const act = `${dk.disk} ${fmtMB(totalMB * 0.96)}`;
+    state.history.unshift({ time: ts, scope: 'Docker 瘦身', items: names.join('、'), est, actual: act });
+    render();
+    showToast(`Docker 瘦身完成，实测释放：${act}`);
+  }
+}
+
+// Drawers
+function openDrawer(title, html) {
+  document.getElementById('drawer-title').textContent = title;
+  document.getElementById('drawer-body').innerHTML = html;
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  if (!document.getElementById('confirm-modal').classList.contains('open')) document.getElementById('overlay').classList.remove('open');
+}
+function closeModal() {
+  document.getElementById('confirm-modal').classList.remove('open');
+  if (!document.getElementById('drawer').classList.contains('open')) document.getElementById('overlay').classList.remove('open');
+}
+function closeAllOverlays() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('confirm-modal').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function openSysCleanDrawer(id) {
+  const it = state.data.sysItems.find(x => x.id === id);
+  if (!it) return;
+  openDrawer(it.name, `
+    <div class="kv"><span class="kv-k">所在位置</span><span class="kv-v">${it.disk}</span></div>
+    <div class="kv"><span class="kv-k">可释放</span><span class="kv-v">${fmtMB(it.sizeMB)}</span></div>
+    <div class="kv"><span class="kv-k">安全属性</span><span class="kv-v"><span class="tag green">可自动重建</span></span></div>
+    <div style="margin-top:12px; font-size:12px; color:var(--muted); font-weight:700;">底层路径</div>
+    <div class="path-box">${it.path}</div>
+    <div class="tip-box">${it.rule}</div>
+  `);
+}
+function openSysBlockDrawer(idx) {
+  const b = state.data.sysBreakdown[idx];
+  openDrawer(b.name, `
+    <div class="kv"><span class="kv-k">占用空间</span><span class="kv-v">${b.sizeGB.toFixed(1)} GB</span></div>
+    <div class="kv"><span class="kv-k">建议</span><span class="kv-v"><span class="tag blue">${b.tag}</span></span></div>
+    <div style="margin-top:12px; font-size:12px; color:var(--muted); font-weight:700;">对应路径</div>
+    <div class="path-box">${b.path}</div>
+    <div class="tip-box">${b.advice}</div>
+    ${b.canOpenFM ? '<div style="margin-top:14px;"><button class="btn primary" style="width:100%" onclick="closeDrawer(); showToast(\'真实环境下将打开飞牛文件管理定位到该目录\')">在文件管理中打开</button></div>' : ''}
+  `);
+}
+function openVolFolderDrawer(dk, idx) {
+  const f = state.data.vols[dk].folders[idx];
+  openDrawer(f.name, `
+    <div class="kv"><span class="kv-k">占用空间</span><span class="kv-v">${f.size}</span></div>
+    <div class="kv"><span class="kv-k">占比</span><span class="kv-v">${f.pct}%</span></div>
+    <div class="path-box">${f.path}</div>
+    <div class="tip-box">${f.desc}</div>
+    <div style="margin-top:14px;"><button class="btn primary" style="width:100%" onclick="closeDrawer(); showToast('真实环境下将跳转至飞牛文件管理')">在文件管理中打开</button></div>
+  `);
+}
+function openContainerDrawer(idx) {
+  const c = state.data.docker.containers[idx];
+  openDrawer(c.name, `
+    <div class="kv"><span class="kv-k">状态</span><span class="kv-v">${c.status}</span></div>
+    <div class="kv"><span class="kv-k">内部写入</span><span class="kv-v" style="${c.warn ? 'color:var(--fn-red)' : ''}">${c.writableGB} GB</span></div>
+    <div class="kv"><span class="kv-k">日志占用</span><span class="kv-v">${c.logMB} MB（已开启轮转）</span></div>
+    <div class="tip-box ${c.warn ? 'amber' : ''}">${c.advice}</div>
+  `);
+}
+function openTrashDrawer() {
+  const t = state.data.trash;
+  openDrawer('回收站空间占用', `
+    <div class="kv"><span class="kv-k">存储空间 1</span><span class="kv-v">${t.vol1GB} GB</span></div>
+    <div class="kv"><span class="kv-k">存储空间 2</span><span class="kv-v">${t.vol2GB} GB</span></div>
+    <div class="tip-box">为避免绕过系统破坏文件索引，请前往飞牛原生「文件管理 → 回收站」清空。</div>
+    <div style="margin-top:14px;"><button class="btn primary" style="width:100%" onclick="closeDrawer(); showToast('真实环境下将跳转至飞牛文件管理回收站')">前往文件管理清空</button></div>
+  `);
+}
+function openGhostDrawer() {
+  const list = state.data.ghostFiles;
+  if (!list.length) {
+    openDrawer('已删除但未释放的文件', '<div class="tip-box">当前未发现被进程占用的已删磁盘文件。系统已自动忽略 /memfd 等纯内存匿名映射。</div>');
+    return;
+  }
+  openDrawer('已删除但未释放的文件', list.map(g => `
+    <div class="kv"><span class="kv-k">占用进程</span><span class="kv-v">${g.proc}</span></div>
+    <div class="kv"><span class="kv-k">占用空间</span><span class="kv-v" style="color:var(--fn-red)">${g.sizeGB} GB</span></div>
+    <div class="path-box">${g.path}</div>
+    <div class="tip-box amber">${g.advice}</div>
+  `).join(''));
+}
+function openResidueDrawer() {
+  openDrawer('旧位置与疑似卸载残留', state.data.oldResidues.map(r => `
+    <div class="card" style="padding:13px; margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; font-weight:700;"><span>${r.name}</span><span>${r.size}</span></div>
+      <div class="path-box">${r.path}</div>
+      <div style="font-size:12px; color:var(--muted); margin-top:8px;">${r.desc}</div>
+    </div>
+  `).join('') + '<div class="tip-box amber">为防误删用户故意保留的旧配置，本工具仅做只读定位，不提供一键删除。</div>');
+}
+function openHistoryDrawer() {
+  openDrawer('清理记录', state.history.map(h => `
+    <div class="card" style="padding:13px; margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted);"><span>${h.time}</span><span class="tag blue">${h.scope}</span></div>
+      <div style="font-weight:700; margin:6px 0 4px;">${h.items}</div>
+      <div style="font-size:12.5px; color:var(--muted);">预估：${h.est}</div>
+      <div style="font-size:12.5px; color:var(--fn-green); font-weight:700;">实测：${h.actual}</div>
+    </div>
+  `).join(''));
+}
+function openSettingsDrawer() {
+  const s = state.settings;
+  openDrawer('设置', `
+    <div class="kv" style="align-items:center;">
+      <div><div class="row-title">系统盘预警阈值</div><div class="row-sub">剩余低于此值时标红提醒</div></div>
+      <select class="sel" onchange="updateSetting('warnRemainGB', Number(this.value))">
+        <option value="3" ${s.warnRemainGB===3?'selected':''}>剩余 &lt; 3 GB</option>
+        <option value="5" ${s.warnRemainGB===5?'selected':''}>剩余 &lt; 5 GB</option>
+        <option value="10" ${s.warnRemainGB===10?'selected':''}>剩余 &lt; 10 GB</option>
+      </select>
+    </div>
+    <div class="kv" style="align-items:center;">
+      <div><div class="row-title">系统日志上限</div><div class="row-sub">独立配置生效，卸载自动回收</div></div>
+      <select class="sel" onchange="updateSetting('journalMaxMB', Number(this.value))">
+        <option value="200" ${s.journalMaxMB===200?'selected':''}>200 MB</option>
+        <option value="500" ${s.journalMaxMB===500?'selected':''}>500 MB</option>
+        <option value="1024" ${s.journalMaxMB===1024?'selected':''}>1 GB</option>
+      </select>
+    </div>
+    <div class="kv" style="align-items:center;">
+      <div><div class="row-title">扫描时不唤醒休眠硬盘</div><div class="row-sub">休眠盘直接跳过并展示缓存</div></div>
+      <button class="toggle ${s.protectSleep?'on':''}" onclick="updateSetting('protectSleep', !state.settings.protectSleep)"></button>
+    </div>
+  `);
+}
+function updateSetting(k, v) { state.settings[k] = v; render(); openSettingsDrawer(); showToast('设置已保存'); }
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+initScene('normal');
+render();
+</script>
+</body>
+</html>

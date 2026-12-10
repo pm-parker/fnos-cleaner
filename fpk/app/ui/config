@@ -1,0 +1,18 @@
+{
+  ".url": {
+    "fnos-cleaner.main": {
+      "title": "飞牛空间清理",
+      "desc": "安全空间清理与透明账单工具",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "http",
+      "gatewayPrefix": "/app/fnos-cleaner",
+      "gatewaySocket": "app.sock",
+      "url": "/app/fnos-cleaner/",
+      "allUsers": false,
+      "control": {
+        "accessPerm": "readonly"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+appname               = fnos-cleaner
+version               = 1.0.0
+display_name          = 飞牛空间清理
+desc                  = 面向飞牛 NAS 的安全空间清理与透明账单工具（支持白名单安全清理与实测释放回报）
+maintainer            = fnos-cleaner
+source                = thirdparty
+platform              = all
+os_min_version        = 1.1.0
+desktop_uidir         = ui
+desktop_applaunchname = fnos-cleaner.main
+ctl_stop              = true
+changelog             = V1.0.0: 完整可清理版，新增 4 项白名单安全清理、statfs 实测回报、清理记录与设置持久化、卸载自动回收。

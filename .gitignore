@@ -1,0 +1,7 @@
+dist/*.fpk
+__pycache__/
+*.py[cod]
+.DS_Store
+*.log
+*.pid
+*.sock

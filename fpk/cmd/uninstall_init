@@ -1,0 +1,7 @@
+#!/bin/bash
+DROPIN="/etc/systemd/journald.conf.d/zz-fnos-cleaner.conf"
+if [ -f "$DROPIN" ]; then
+  rm -f "$DROPIN"
+  systemctl restart systemd-journald 2>/dev/null || true
+fi
+exit 0

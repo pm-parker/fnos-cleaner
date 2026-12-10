@@ -1,0 +1,79 @@
+#!/bin/bash
+LOG_FILE="${TRIM_PKGVAR}/cleaner.log"
+PID_FILE="${TRIM_PKGVAR}/cleaner.pid"
+SOCKET_PATH="${TRIM_APPDEST}/app.sock"
+GATEWAY_PREFIX="/app/fnos-cleaner"
+SERVER_PY="${TRIM_APPDEST}/server.py"
+
+mkdir -p "${TRIM_PKGVAR}" 2>/dev/null
+
+check_process() {
+  kill -0 "$1" 2>/dev/null
+}
+
+socket_ready() {
+  [ -S "$SOCKET_PATH" ] || return 1
+  curl -sf --unix-socket "$SOCKET_PATH" "http://localhost/api/health" >/dev/null 2>&1
+}
+
+status_app() {
+  [ -f "$PID_FILE" ] || return 1
+  local pid
+  pid="$(head -n 1 "$PID_FILE" | tr -d '[:space:]')"
+  if [ -z "$pid" ] || ! check_process "$pid"; then
+    rm -f "$PID_FILE"
+    return 1
+  fi
+  socket_ready
+}
+
+start_app() {
+  if status_app; then
+    return 0
+  fi
+  rm -f "$SOCKET_PATH"
+  CLEANER_SOCKET="$SOCKET_PATH" \
+    CLEANER_PREFIX="$GATEWAY_PREFIX" \
+    CLEANER_UI_DIR="${TRIM_APPDEST}/ui" \
+    CLEANER_DATA_DIR="${TRIM_PKGVAR}" \
+    nohup /usr/bin/python3 "$SERVER_PY" >> "$LOG_FILE" 2>&1 &
+  echo "$!" > "$PID_FILE"
+
+  local count=0
+  while [ "$count" -lt 20 ]; do
+    if socket_ready; then
+      return 0
+    fi
+    check_process "$(cat "$PID_FILE" 2>/dev/null)" || break
+    sleep 0.5
+    count=$((count + 1))
+  done
+  tail -n 20 "$LOG_FILE" >> "${TRIM_TEMP_LOGFILE:-/dev/null}" 2>/dev/null
+  stop_app
+  exit 1
+}
+
+stop_app() {
+  if [ -f "$PID_FILE" ]; then
+    local pid
+    pid="$(head -n 1 "$PID_FILE" | tr -d '[:space:]')"
+    if [ -n "$pid" ] && check_process "$pid"; then
+      kill -TERM "$pid" 2>/dev/null || true
+      local count=0
+      while check_process "$pid" && [ "$count" -lt 10 ]; do
+        sleep 0.5
+        count=$((count + 1))
+      done
+      check_process "$pid" && kill -KILL "$pid" 2>/dev/null || true
+    fi
+    rm -f "$PID_FILE"
+  fi
+  rm -f "$SOCKET_PATH"
+}
+
+case "$1" in
+  start) start_app ;;
+  stop) stop_app ;;
+  status) status_app && exit 0 || exit 3 ;;
+  *) exit 1 ;;
+esac
