@@ -19,7 +19,7 @@ import time
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import quote, urlparse
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 APP_MODE = "full"
 
 SOCKET_PATH = os.environ.get("CLEANER_SOCKET", "/tmp/fnos-cleaner.sock")

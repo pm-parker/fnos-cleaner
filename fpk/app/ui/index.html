@@ -843,7 +843,7 @@ function renderStatusView() {
 
     <section class="card">
       <div class="card-head"><div><div class="card-title">底层阵列与隔离详情</div><div class="card-sub">点击查看实机读取的原始状态</div></div></div>
-      <div class="clean-row" onclick="openDrawer('存储阵列详情', '<div class=path-box>' + ${JSON.stringify(g.mdArrays.join('<br>') || '未检测到 mdadm 阵列')} + '</div>')">
+      <div class="clean-row" onclick="openMdArraysDrawer()">
         <div class="clean-row-l">
           <div class="row-ico ${g.raidResync ? 'amber' : 'green'}"><svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
           <div><div class="row-title">阵列同步防碰撞保护</div><div class="row-sub">写操作前自动校验 /proc/mdstat 同步状态</div></div>
@@ -981,6 +981,13 @@ function openResidueDrawer() {
   const list = state.audit.oldResidues;
   if (!list.length) { openDrawer('旧位置与疑似卸载残留', '<div class="tip-box">当前未检测到旧位置 Docker 目录或升级回滚残留。</div>'); return; }
   openDrawer('旧位置与疑似卸载残留', list.map(r => `<div class="card" style="padding:12px;"><div style="display:flex;justify-content:space-between;font-weight:700;"><span>${esc(r.name)}</span><span>${fmtBytes(r.sizeBytes)}</span></div><div class="path-box">${esc(r.path)}</div><div style="font-size:12px;color:var(--muted);margin-top:6px;">${esc(r.desc)}</div></div>`).join(''));
+}
+function openMdArraysDrawer() {
+  const arr = (state.audit && state.audit.guards && state.audit.guards.mdArrays) || [];
+  const html = arr.length
+    ? `<div class="path-box">${arr.map(x => esc(x)).join('<br>')}</div><div class="tip-box">清理前自动校验 /proc/mdstat，检测到重建或降级时全局锁定清理。</div>`
+    : '<div class="tip-box">当前未检测到 mdadm 软件阵列。</div>';
+  openDrawer('存储阵列详情', html);
 }
 function openIsolatedDrawer() {
   const list = state.audit.guards.isolatedMounts || [];

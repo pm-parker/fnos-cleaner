@@ -1,5 +1,5 @@
 appname               = fnos-cleaner
-version               = 1.0.0
+version               = 1.0.1
 display_name          = 飞牛空间清理
 desc                  = 面向飞牛 NAS 的安全空间清理与透明账单工具（支持白名单安全清理与实测释放回报）
 maintainer            = fnos-cleaner
